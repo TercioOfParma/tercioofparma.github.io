@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bible reading planner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ee;color:#193b34;font:15px system-ui}main{width:min(1060px,94%);margin:32px auto}header{background:#163f38;color:#fffaf0;padding:32px;border-radius:20px}small,th{font:bold 11px system-ui;letter-spacing:1.6px;text-transform:uppercase}small{color:#efc788}h1,h2{font:normal clamp(34px,5vw,54px) Georgia;margin:8px 0 26px}h2{font-size:32px;margin:0}form,.bar,.actions{display:flex;align-items:end;gap:14px;flex-wrap:wrap}label{flex:1 1 125px;font-weight:500;font-size:14px}label:first-child{flex:2 1 220px}label:nth-child(2){flex:0 1 95px}label:nth-child(3){flex:2 1 205px}
+input,select,button{font:inherit;color:#183c34;border:0;border-radius:8px;background:#fff;padding:0 11px;height:44px;width:100%;margin-top:7px}button{cursor:pointer;font-weight:650;width:auto;padding:0 20px;background:#edc88f}button:hover{filter:brightness(.94)}.actions{width:100%;align-items:center}.actions output{font-size:14px;color:#ffe5b8}.bar{justify-content:space-between;align-items:center;margin:30px 0 12px}.bar button{background:#193f37;color:white;margin:0}p{margin:6px 0;color:#50675f}details{margin:15px 0 22px;line-height:1.65}summary{cursor:pointer;font-weight:600}table{width:100%;border-spacing:0;background:white;border:1px solid #dfdfd5;border-radius:12px;overflow:hidden}th,td{text-align:left;padding:14px 18px}th{background:#e6ebe2}td{font:19px/1.4 Georgia;border-top:1px solid #eae8df}td:first-child{font:600 14px system-ui;color:#566961;width:17%}td:last-child,th:last-child{text-align:center;width:70px}input[type=checkbox]{width:21px;height:21px;margin:0;accent-color:#236354;cursor:pointer}tr:has(:checked){background:#edf4ed;color:#537368}#count{font-size:14px}#printing{display:none}
+@media(max-width:700px){header{padding:20px}label:first-child,label:nth-child(3){flex-basis:100%}td,th{padding:10px 6px}td{font-size:16px}th{font-size:10px;letter-spacing:.5px}.bar button{padding:0 12px}td:last-child,th:last-child{width:45px}}
+@media print{@page{margin:13mm}body,table{background:white;color:black}main{width:100%;margin:0}header,details,button,#count{display:none}#printing{display:block;font:22pt Georgia}.bar{margin:5px 0 12px}h2{display:none}table{overflow:visible;border-collapse:collapse}td,th,td:first-child{font-size:10pt;padding:4pt;border:1px solid #bbb;color:black}tr{break-inside:avoid}input[type=checkbox]{width:12pt;height:12pt}}
+
+#picker{width:100%;background:#f9f7ef;color:#193b34;padding:16px;border-radius:12px}
+#picker label{display:flex;gap:8px;cursor:pointer;align-items:start;padding:5px 0}
+#picker input{flex:none;width:18px;height:18px;margin:1px 0}
+#picker details{margin:0 0 5px 26px;font-size:13px;line-height:1.4}
+#picker summary{color:#83602b}
+#picker h3{border-top:1px solid #d8ded2;margin:14px 0 6px;padding-top:6px}
+#picker h3 label{font:bold 18px Georgia}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:2px 12px}
+#picker button{height:32px;padding:0 12px;margin:0 6px 6px 0;font-size:13px}
+#picker p,#selected{font-size:13px}
+button:disabled{opacity:.55}
+@media print{#picker{display:none}}
+.daily{display:flex;flex-wrap:wrap;gap:10px 24px;width:100%;border-top:1px solid #ffffff38;padding-top:15px}
+.daily label{display:flex;align-items:center;gap:8px;flex:none;cursor:pointer}
+.daily input{width:19px;height:19px;margin:0;accent-color:#eac48b}
+.daily span{width:100%;font-size:13px;color:#d1e4db}
+.bonus{display:block;font:600 .82em system-ui;color:#80602d;margin-top:4px}
+@media print{.bonus{color:black}}
+</style>
+<main><header><small>✦ &nbsp; Scripture planner</small><h1>Bible reading plan</h1>
+<form id="settings">
+<label>Canon<select id="canon"><option>Protocanon</option><option>Protocanon and Apocrypha</option><option selected>Catholic Canon</option><option>Eastern Orthodox</option><option>Custom</option></select></label>
+<label>Days<input id="days" type="number" required min="1" value="365"></label>
+<label>Reading order<select id="mode"><option>Straight through</option><option>Old & New together</option><option>Random book order</option></select></label>
+<label>Label by<select id="labels"><option>Day number</option><option>Date</option></select></label>
+<label id="calendar" hidden>Start date<input id="start" type="date" min="0001-01-01" max="9999-12-31"></label>
+<div id="picker" hidden>
+<button type="button" onclick="chooseAll(true)">Select all</button><button type="button" onclick="chooseAll(false)">Clear all</button> <strong id="selected"></strong>
+<p>Tick a book for its complete text. Under “Choose text”, select individual parts or the complete version. The Prayer of Manasseh is listed separately after 2 Chronicles.</p>
+<div id="choices"></div></div>
+<div class="daily">
+<label><input type="checkbox" id="psalm">Daily Psalm</label>
+<label><input type="checkbox" id="psalter">Read Entire Psalter</label>
+<label><input type="checkbox" id="proverb">Daily Proverb</label>
+<label><input type="checkbox" id="sirach">Daily Sirach</label>
+<label><input type="checkbox" id="wisdom">Daily Wisdom</label>
+<span>Choose one Psalm option. Daily books repeat from chapter 1 after the final chapter. Read Entire Psalter covers all Psalms once, using verse ranges for longer plans (Hebrew Psalm numbering). When daily readings cover a whole book, it is skipped in the main schedule.</span>
+</div>
+<div class="actions"><button id="generate">Generate plan</button><output id="hint"></output></div></form></header>
+<div id="printing">Bible reading plan</div>
+<div class="bar"><div><h2>Your readings</h2><p id="description"></p><output id="count"></output></div><button onclick="window.print()">Print / Save PDF</button></div>
+<details><summary>Books and chapter numbering</summary><p id="note"></p><div id="inventory"></div></details>
+<table><thead id="head"></thead><tbody id="rows"></tbody></table></main>
+<script>
+const $=id=>document.getElementById(id), catholic={"Genesis":50,"Exodus":40,"Leviticus":27,"Numbers":36,"Deuteronomy":34,"Joshua":24,"Judges":21,"Ruth":4,"1 Samuel":31,"2 Samuel":24,"1 Kings":22,"2 Kings":25,"1 Chronicles":29,"2 Chronicles":36,"Ezra":10,"Nehemiah":13,"Tobit":14,"Judith":16,"Esther":16,"1 Maccabees":16,"2 Maccabees":15,"Job":42,"Psalms":150,"Proverbs":31,"Ecclesiastes":12,"Song of Songs":8,"Wisdom":19,"Sirach":51,"Isaiah":66,"Jeremiah":52,"Lamentations":5,"Baruch":6,"Ezekiel":48,"Daniel":14,"Hosea":14,"Joel":3,"Amos":9,"Obadiah":1,"Jonah":4,"Micah":7,"Nahum":3,"Habakkuk":3,"Zephaniah":3,"Haggai":2,"Zechariah":14,"Malachi":4,"Matthew":28,"Mark":16,"Luke":24,"John":21,"Acts of the Apostles":28,"Romans":16,"1 Corinthians":16,"2 Corinthians":13,"Galatians":6,"Ephesians":6,"Philippians":4,"Colossians":4,"1 Thessalonians":5,"2 Thessalonians":3,"1 Timothy":6,"2 Timothy":4,"Titus":3,"Philemon":1,"Hebrews":13,"James":5,"1 Peter":5,"2 Peter":3,"1 John":5,"2 John":1,"3 John":1,"Jude":1,"Revelation":22};
+const old=Object.entries(catholic).slice(0,46),nt=Object.entries(catholic).slice(46);
+const extra={Tobit:14,Judith:16,'Additions to Esther':6,Wisdom:19,Sirach:51,Baruch:5,'Letter of Jeremiah':1,'Prayer of Azariah and Song of the Three':1,Susanna:1,'Bel and the Dragon':1,'1 Maccabees':16,'2 Maccabees':15,'1 Esdras':9,'Prayer of Manasseh':1,'Psalm 151':1,'3 Maccabees':7,'2 Esdras':16,'4 Maccabees':18};
+const proto=old.filter(([n])=>!(n in extra)).map(([n,c])=>[n,n==='Daniel'?12:n==='Esther'?10:c]);
+const orthodox=old.flatMap(b=>[b,...({'2 Chronicles':[['Prayer of Manasseh',1],['1 Esdras',9]],'2 Maccabees':[['3 Maccabees',7]],Psalms:[['Psalm 151',1]]}[b[0]]||[])]);
+const canons=[proto,proto.concat(Object.entries(extra)),old,orthodox];
+const notes=['39 Old Testament books and 27 New Testament books.','The expanded NRSV Apocrypha follows Malachi within the Old Testament. Esther additions 1–6 correspond to sections A–F. Each standalone text counts as one reading unit when undivided.','Douay–Rheims numbering, including Esther 1–16 and Daniel 1–14.','A Greek Orthodox selection. Includes 1 Esdras, 3 Maccabees, Psalm 151 and the Prayer of Manasseh. Uses Western chapter numbering for shared books, including Esther 1–16 and Daniel 1–14. Orthodox editions vary.'];
+const total=list=>list.reduce((s,b)=>s+b[1],0);
+function divide(list,d,late=false){
+ const size=total(list),result=[];let book=0,ch=1,used=0;
+ for(let i=1;i<=d;i++){
+ let left=(late?Math.floor:Math.ceil)(i*size/d)-used,parts=[];
+ while(left){
+ const [name,len]=list[book],take=Math.min(left,len-ch+1);
+ parts.push(name+(len===1?'':' '+ch+(take>1?'–'+(ch+take-1):'')));
+ used+=take;left-=take;ch+=take;if(ch>len){book++;ch=1}
+ }
+ result.push(parts.join(' · ')||'—');
+ }
+ return result;
+}
+function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+const now=new Date();$('start').value=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const index=id=>$(id).selectedIndex;
+const variants={
+ Esther:[['Protocanonical · 1–10',['Esther',10]],['Apocryphal additions A–F',['Additions to Esther',6]],['Catholic / Orthodox · 1–16',['Esther',16]]],
+ Daniel:[['Protocanonical · 1–12',['Daniel',12]],...['Prayer of Azariah and Song of the Three','Susanna','Bel and the Dragon'].map(n=>[n,[n,1]]),['Catholic / Orthodox · 1–14, including the expanded chapter 3',['Daniel',14]]],
+ Psalms:[['Protocanonical / Catholic · 1–150',['Psalms',150]],['Psalm 151 only',['Psalm 151',1]],['Orthodox · 1–151',['Psalms',151]]],
+ Baruch:[['Baruch 1–5',['Baruch',5]],['Letter of Jeremiah',['Letter of Jeremiah',1]],['Catholic / Orthodox · 1–6',['Baruch',6]]]
+};
+const catalog=[orthodox.filter(([n])=>n!=='Psalm 151').concat([['4 Maccabees',18],['2 Esdras',16]]),nt];
+const groups=catalog.map((list,t)=>list.map(([name,len],i)=>({id:'book'+t+'_'+i,name,len,parts:variants[name]})));
+$('choices').innerHTML=groups.map((list,t)=>`<section><h3><label><input type="checkbox" id="group${t}">${t?'New':'Old'} Testament</label></h3><div class="grid">${list.map(({name,id,parts})=>`<div><label><input type="checkbox" id="${id}">${name}</label>${parts?`<details><summary>Choose text</summary>${parts.map(([title],j)=>`<label><input type="checkbox" id="${id}_${j}">${title}</label>`).join('')}</details>`:''}</div>`).join('')}</div></section>`).join('');
+function mark(g,on){
+ $(g.id).checked=on;
+ g.parts?.forEach((_,j)=>$(g.id+'_'+j).checked=on&&j===g.parts.length-1);
+}
+function selection(){
+ return groups.map((list,t)=>{
+ const picked=list.filter(g=>$(g.id).checked);
+ $('group'+t).checked=picked.length===list.length;
+ $('group'+t).indeterminate=picked.length>0&&picked.length<list.length;
+ return picked.flatMap(g=>g.parts?g.parts.filter((_,j)=>$(g.id+'_'+j).checked).map(x=>x[1]):[[g.name,g.len]]);
+ });
+}
+function chooseAll(on){groups.flat().forEach(g=>mark(g,on));refresh()}
+$('choices').oninput=e=>{
+ const target=e.target;
+ groups.forEach((list,t)=>list.forEach(g=>{
+ const box=$(g.id);
+ if(target===$('group'+t)||target===box)mark(g,target.checked);
+ if(!g.parts)return;
+ const menu=box.closest('div').querySelector('details');
+ if(target===box)menu.open=box.checked;
+ const inputs=g.parts.map((_,j)=>$(g.id+'_'+j));
+ if(inputs.includes(target)){
+ if(target.checked){
+ if(target===inputs.at(-1))inputs.slice(0,-1).forEach(el=>el.checked=false);
+ else inputs.at(-1).checked=false;
+ }
+ box.checked=inputs.some(el=>el.checked);
+ }
+}));
+};
+function lists(c){return c===4?selection():[canons[c],nt]}
+function refresh(){
+ const custom=index('canon')===4;
+ $('picker').hidden=!custom;
+ const [a,b]=lists(index('canon')),dated=index('labels');let max=total(a)+total(b);
+ $('selected').textContent=(a.length+b.length)+' readings · '+max+' chapters or sections';
+ $('calendar').hidden=!dated;$('start').disabled=!dated;$('start').required=!!dated;
+ if(custom&&max&&($('psalm').checked||$('psalter').checked||$('proverb').checked||$('sirach').checked||$('wisdom').checked))max=Math.max(max,total(canons[1])+total(nt));
+ $('days').max=max||1;
+ $('generate').disabled=!max;
+ $('hint').textContent=!max?'Select at least one book.':+$('days').value>max?'Choose up to '+max+' days.':index('mode')===1&&(!a.length||!b.length)?'Only the selected Testament will be shown.':index('mode')===1&&+$('days').value>Math.min(total(a),total(b))?'A dash marks days without a reading from that Testament.':index('mode')===2?'Generate again to reshuffle the books.':'';
+}
+$('settings').oninput=e=>{
+ if(e.target.checked&&e.target.id==='psalter')$('psalm').checked=false;
+ if(e.target.checked&&e.target.id==='psalm')$('psalter').checked=false;
+ refresh();
+};
+function psalterSchedule(days,count){
+ if(days<=count)return divide([['Psalms',count]],days).map(s=>s.includes('–')?s:s.replace('Psalms ','Psalm '));
+ const lengths=[6,12,8,8,12,10,17,9,20,18,7,8,6,7,5,11,15,50,14,9,13,31,6,10,22,12,14,9,11,12,24,11,22,22,28,12,40,22,13,17,13,11,5,26,17,11,9,14,20,23,19,9,6,7,23,13,11,11,17,12,8,12,11,10,13,20,7,35,36,5,24,20,28,23,10,12,20,72,13,19,16,8,18,12,13,17,7,18,52,17,16,15,5,23,11,13,12,9,9,5,8,28,22,35,45,48,43,13,31,7,10,10,9,8,18,19,2,29,176,7,8,9,4,8,5,6,5,6,8,8,3,18,3,3,21,26,9,8,24,13,10,7,12,15,21,10,20,14,9,6];
+ if(count===151)lengths.push(7);
+ const units=lengths.map((size,i)=>['Psalm '+(i+1)+':',size]);
+ return divide(units,days).map(s=>s.replaceAll(': ',':'));
+}
+let completed=new Set(),plan;
+const key='bible-plan-v1';
+function save(){
+ $('count').textContent=completed.size+' of '+plan.d+' days complete';
+ try{localStorage.setItem(key,JSON.stringify({plan,done:[...completed]}))}catch{$('count').textContent+=' · Session only'}
+}
+function schedule(p){
+ const count=p.books.some(([n,l])=>n==='Psalm 151'||(n==='Psalms'&&l===151))?151:150;
+ const skipPsalms=p.psalter||(p.psalm&&p.d>=count);
+ const skipProverbs=p.proverb&&p.d>=31;
+ const keep=([n])=>!(skipPsalms&&(n==='Psalms'||n==='Psalm 151')||skipProverbs&&n==='Proverbs'||p.sirach&&p.d>=51&&n==='Sirach'||p.wisdom&&p.d>=19&&n==='Wisdom');
+ return {count,main:p.books.filter(keep),removed:p.books.filter(b=>!keep(b)),ot:p.books.slice(0,p.split).filter(keep)};
+}
+function display(){
+ const {c,m,d,date,split}=plan;
+ const {count:psalmCount,main:books,removed,ot:a}=schedule(plan);
+ const b=plan.books.slice(split),parallel=m===1&&a.length&&b.length;
+ const columns=parallel?[divide(a,d),divide(b,d)]:[divide(books,d)];
+ if(parallel && d<=total(books) && d>Math.max(total(a),total(b))){
+ const readings=divide(b,total(b)),overlap=total(books)-d;
+ let seen=0;
+ columns[1]=columns[0].map(v=>{
+ if(v==='—')return readings.shift();
+ const previous=seen++;
+ return Math.ceil(seen*overlap/total(a))>Math.ceil(previous*overlap/total(a))?readings.shift():'—';
+ });
+ }
+
+ const psalter=plan.psalter?psalterSchedule(d,psalmCount):null;
+ function bonus(i){
+ const parts=[];
+ if(psalter)parts.push(psalter[i]);
+ else if(plan.psalm)parts.push('Psalm '+(1+i%psalmCount));
+ if(plan.proverb)parts.push('Proverbs '+(1+i%31));
+ if(plan.sirach)parts.push('Sirach '+(1+i%51));
+ if(plan.wisdom)parts.push('Wisdom '+(1+i%19));
+ return parts.length?'<span class="bonus">'+parts.join(' · ')+'</span>':'';
+ }
+ const fmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+ const label=i=>date?fmt.format(new Date(Date.parse(date+'T00:00:00Z')+86400000*i)):'Day '+(i+1);
+ $('description').textContent=[$('canon').options[c].text,$('mode').options[m].text,d+' days',plan.psalter&&'Entire Psalter',plan.psalm&&'Daily Psalm',plan.proverb&&'Daily Proverb',plan.sirach&&'Daily Sirach',plan.wisdom&&'Daily Wisdom',date?label(0)+' – '+label(d-1):''].filter(Boolean).join(' · ');
+ $('note').textContent=notes[c]||'Custom selection. Esther additions 1–6 correspond to A–F. Complete Daniel includes the expanded chapter 3.';
+ $('inventory').textContent=books.map(([n,l])=>n+' ('+l+')').join(' · ');
+ if(removed.length)$('inventory').textContent+=(books.length?' · ':'')+'Covered by daily readings: '+removed.map(([n])=>n).join(', ');
+ $('head').innerHTML='<tr><th>'+(date?'Date':'Day')+'</th>'+(parallel?'<th>Old Testament</th><th>New Testament</th>':'<th>Reading</th>')+'<th>Done</th></tr>';
+ $('rows').innerHTML=Array.from({length:d},(_,i)=>'<tr><td>'+label(i)+'</td>'+columns.map((col,j)=>'<td>'+(j===0&&col[i]==='—'&&(plan.psalter||plan.psalm||plan.proverb||plan.sirach||plan.wisdom)?'':col[i])+(j===0?bonus(i):'')+'</td>').join('')+'<td><input type="checkbox" aria-label="Complete day '+(i+1)+'" value="'+i+'" '+(completed.has(i)?'checked':'')+'></td></tr>').join('');
+ save();
+}
+$('rows').onchange=({target:t})=>{if(t.checked)completed.add(+t.value);else completed.delete(+t.value);save()};
+function generate(){
+ if(completed.size&&!confirm('Replace this plan and clear its completion ticks?'))return;
+ const c=index('canon'),m=index('mode'),[a,b]=lists(c),books=a.concat(b);
+ if(!books.length)return;
+ plan={c,m,psalter:$('psalter').checked,psalm:$('psalm').checked,proverb:$('proverb').checked,sirach:$('sirach').checked,wisdom:$('wisdom').checked,split:a.length,checked:c===4?Array.from($('choices').querySelectorAll('input:checked'),el=>el.id):[],d:+$('days').value,date:index('labels')?$('start').value:'',books:m===2?shuffle(books):books};
+ completed.clear();display();
+}
+$('settings').onsubmit=e=>{e.preventDefault();generate()};
+try{
+ const saved=JSON.parse(localStorage.getItem(key));
+ if(saved){
+ const p=saved.plan;
+ if(p.c===4)for(const id of p.checked)if(/^book[01]_\d+(_\d+)?$/.test(id)&&$(id))$(id).checked=true;
+ const [a,b]=lists(p.c),all=a.concat(b);
+ p.split=a.length;
+ $('psalter').checked=!!p.psalter;$('psalm').checked=!!p.psalm;$('proverb').checked=!!p.proverb;$('sirach').checked=!!p.sirach;$('wisdom').checked=!!p.wisdom;
+ if(p.m===2){
+ const lookup=new Map(all.map(b=>[b[0],b]));
+ p.books=p.books.map(([n])=>lookup.get(n));
+ if(p.books.includes(undefined)||new Set(p.books).size!==all.length||p.books.length!==all.length)throw Error();
+ }else p.books=all;
+ $('canon').selectedIndex=p.c;$('mode').selectedIndex=p.m;$('days').value=p.d;
+ if(p.date){$('labels').selectedIndex=1;$('start').value=p.date}
+ completed=new Set(saved.done);plan=p;
+ }
+}catch{}
+refresh();if(plan)display();else generate();
+</script></html>
